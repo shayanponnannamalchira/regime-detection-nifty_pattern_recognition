@@ -1,0 +1,15 @@
+{
+  "index_first_date": "2007-09-17",
+  "index_last_date": "2026-12-11",
+  "index_trading_days": 4719,
+  "calendar_gaps_over_5_days": 1,
+  "largest_up_day": "+17.74% on 2009-05-18",
+  "largest_down_day": "-12.98% on 2020-03-23",
+  "constituents_requested": 54,
+  "constituents_kept": 47,
+  "stock_price_missing_share": 0.00027953993137745556,
+  "stock_volume_missing_share": 0.0034987578507887983,
+  "known_genuine_jumps": {
+    "2009-05-18": "General-election result: NIFTY +17.7%, trading halted twice on upper circuit"
+  }
+}

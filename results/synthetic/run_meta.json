@@ -1,0 +1,82 @@
+{
+  "source": "synthetic",
+  "python": "3.12.10",
+  "config": {
+    "index_ticker": "^NSEI",
+    "start": "2007-09-17",
+    "end": null,
+    "cache_dir": "data_cache",
+    "min_coverage": 0.9,
+    "rv_window": 21,
+    "corr_window": 63,
+    "volume_window": 60,
+    "dd_window": 252,
+    "feature_cols": [
+      "ret_5d",
+      "ret_21d",
+      "log_rv_21",
+      "vol_shift",
+      "avg_corr"
+    ],
+    "vol_col": "log_rv_21",
+    "n_regimes": 3,
+    "k_range": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "n_init": 2,
+    "hmm_max_iter": 60,
+    "hmm_backend": "auto",
+    "ae_backend": "auto",
+    "ae_window": 20,
+    "ae_latent": 3,
+    "ae_epochs": 60,
+    "seed": 42,
+    "min_train_days": 1000,
+    "refit_every": 126,
+    "cash_rate": 0.05,
+    "exec_lag": 2,
+    "slippage_bps": 2.0,
+    "bootstrap_reps": 500,
+    "bootstrap_block": 21,
+    "events": {
+      "GFC 2008": [
+        "2008-09-15",
+        "2008-12-31",
+        "stress"
+      ],
+      "COVID 2020": [
+        "2020-02-24",
+        "2020-04-30",
+        "stress"
+      ],
+      "Fed/War 2022": [
+        "2022-02-15",
+        "2022-06-30",
+        "stress"
+      ],
+      "Calm 2017": [
+        "2017-01-01",
+        "2017-12-31",
+        "control"
+      ]
+    }
+  },
+  "hmm_backend": "hmmlearn",
+  "ae_backend": "torch",
+  "n_constituents": 25,
+  "first_feature_date": "2007-12-13",
+  "last_feature_date": "2019-12-20",
+  "first_oos_date": "2011-10-13",
+  "runtime_sec": 280.6,
+  "numpy": "2.5.5",
+  "pandas": "3.1.2",
+  "sklearn": "1.10.0",
+  "scipy": "1.18.1",
+  "hmmlearn": "0.3.3",
+  "torch": "2.15.0+cpu",
+  "yfinance": "1.8.0"
+}

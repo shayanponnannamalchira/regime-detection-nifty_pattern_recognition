@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+*.egg-info/
+build/
+data_cache/
+.pytest_cache/
+.ruff_cache/
