@@ -110,7 +110,7 @@ Five tabs: **Today** (nowcast + HMM probabilities), **Regimes over time** (any m
 * **Statistics:** 21-day circular block bootstrap of the Sharpe difference (paired days, 2,000 reps); forward-outcome tests on **non-overlapping** samples; explicit multiple-testing note.
 * **K = 3 fixed in advance.** BIC keeps falling up to K = 6 and silhouette prefers K = 2, so neither picks K; the sweep is reported, not used.
 
-Full reasoning, with the weakness of every choice: [METHODOLOGY.md](METHODOLOGY.md). Likely interview questions: [INTERVIEW_PREP.md](INTERVIEW_PREP.md).
+Full reasoning, with the weakness of every choice: [METHODOLOGY.md](METHODOLOGY.md).
 
 ## Tests
 
