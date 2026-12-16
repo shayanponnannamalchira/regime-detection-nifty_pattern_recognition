@@ -2,7 +2,7 @@
 Feature engineering.
 
 CAUSALITY RULE: the feature in row t may only use data up to and including day t.
-tests/test_features_causal.py enforces this by computing features on truncated data
+tests/test_core.py enforces this by computing features on truncated data
 and checking that the overlapping rows are identical.
 """
 import numpy as np
