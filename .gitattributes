@@ -1,0 +1,3 @@
+# Count only the Python package in GitHub's language bar; the notebook is a walkthrough.
+*.ipynb linguist-documentation
+results/** linguist-generated
