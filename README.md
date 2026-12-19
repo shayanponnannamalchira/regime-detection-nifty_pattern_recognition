@@ -126,7 +126,7 @@ because no later forecast moves it by more than 10 points.
 streamlit run app/dashboard.py
 ```
 
-Five tabs: **Today** (nowcast + HMM probabilities), **Regimes over time** (any method, out-of-sample or descriptive, zoomable), **Do regimes predict?**, **Backtest** (switch cost profile and execution lag; equity and drawdown curves; bootstrap CIs), **Agreement & events**. It reads the files in `results/`, so it starts instantly.
+Five tabs: **Today** (nowcast + HMM probabilities), **Regimes over time** (any method, out-of-sample or descriptive, zoomable), **Do regimes predict?**, **Backtest** (switch cost profile and execution lag; equity and drawdown curves; bootstrap CIs), **Agreement & events**. It reads the files in `results/`, so it starts instantly. To host it on Streamlit Community Cloud, point a new app at `app/dashboard.py`; it installs the slim `app/requirements.txt`, not the full research stack.
 
 ## Method
 
