@@ -23,7 +23,7 @@ jobs:
           pip install -e ".[dev]"
           pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Lint
-        run: ruff check src tests run_pipeline.py nowcast.py app
+        run: ruff check src tests run_pipeline.py nowcast.py vol_target.py app
       - name: Unit tests (no-lookahead, no-leakage, cost accounting)
         run: pytest -q
       - name: Offline end-to-end smoke run (synthetic data)

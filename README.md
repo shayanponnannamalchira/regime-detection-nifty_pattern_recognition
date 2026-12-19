@@ -89,6 +89,33 @@ Results are stable across cost assumptions (gross, futures, 5 bp slippage, cash-
 
 (Sharpe / max drawdown.) The conclusions don't hinge on K: every variant lands near buy-and-hold's Sharpe with a much smaller (2020-driven) drawdown.
 
+## Volatility targeting from regimes
+
+Findings 3 and 5 suggest using regimes to size the position, not to time the market. `python vol_target.py` tests that
+walk-forward: each day the HMM's filtered probabilities, pushed one step through its transition matrix, give a
+volatility forecast (per-state volatility from the training block only). Exposure is training-window vol divided by
+that forecast, capped at 1 (no leverage), with a 10-point no-trade band. The baseline runs the same rule on trailing
+21-day realised vol, with no regimes. It runs offline from the committed `features.csv` and `index_close.csv`, which
+reproduce the committed HMM labels exactly.
+
+| strategy | CAGR | vol | Sharpe | Max DD | avg exposure | Sharpe − B&H [95% CI] |
+|---|---|---|---|---|---|---|
+| Buy & hold | 11.9% | 16.1% | 0.48 | -38.4% | 100% | |
+| Vol target, trailing 21-day vol | 11.2% | 14.6% | 0.47 | -30.0% | 97% | -0.01 [-0.09, +0.06] |
+| Vol target, HMM (seed 42) | 11.4% | 14.0% | 0.50 | -28.1% | 94% | +0.02 [-0.09, +0.13] |
+
+Across 5 seeds the HMM version's Sharpe is 0.50-0.51 and its max drawdown -28.1% to -28.6%, so this one is stable,
+unlike the autoencoder above.
+
+**The regime forecast is the worse volatility forecast.** Against realised vol over the next 21 days, trailing vol has
+correlation 0.49 and log RMSE 0.36; the HMM has 0.32 and 0.46, and overstates vol by about 26% on average. Its
+slightly better Sharpe comes from holding a bit less exposure, not from forecasting better, and the interval
+includes zero. This agrees with finding 4: on NIFTY 50 the regimes mostly re-describe volatility clustering.
+The no-trade band has a side effect visible in the chart: exposure can sit a few points below 1 for years (2016-19)
+because no later forecast moves it by more than 10 points.
+
+![Volatility targeting](results/real/figures/vol_target.png)
+
 ## Regime today
 
 `python nowcast.py --refresh` refits every model on all data up to the latest close (HMM: forward filter only) and prints each method's call. As of **11 Dec 2026**, the consensus is **transitional** (3 of 5 methods; HMM 100% transitional, with a 10% chance of turbulent within 21 trading days).
@@ -114,13 +141,14 @@ Plain-language explanation: [project report](docs/Project_Report.pdf). Full reas
 
 ## Tests
 
-`pytest` runs 21 tests, including:
+`pytest` runs 27 tests (one needs PyTorch and is skipped without it), including:
 
 * features computed on truncated data equal the same rows on full data (**no lookahead in features**)
 * HMM labels for the first *t* rows don't change when later rows are appended (**causal filter**)
 * walk-forward labels before row *q* are unchanged when all data after *q* is corrupted, for **every method**
 * the regime→exposure map never sees the first test day's return (**no train/test leakage**)
 * execution-lag semantics and cost accounting
+* volatility-targeting forecasts before row *q* are unchanged when everything after *q* is corrupted; no-trade band and cap
 * forward-outcome windows are strictly in the future; nowcast probabilities sum to one; the loader's coverage filter (offline, with a fake download)
 
 CI (GitHub Actions) runs lint, the tests, and an offline end-to-end pipeline run on synthetic data on every push.
@@ -138,6 +166,7 @@ pip install -e ".[app,dev]"
 
 python run_pipeline.py --source real          # ~15 min (LSTM refits dominate); --no-ae: ~3 min; --quick: faster
 python robustness.py                          # seed and K sensitivity (~1 h; --no-ae: minutes)
+python vol_target.py --seeds 42,1,2,3,4        # volatility targeting, offline (~2 min)
 python nowcast.py --refresh                   # today's regime
 streamlit run app/dashboard.py                # explore results
 jupyter notebook notebooks/results_walkthrough.ipynb
@@ -152,6 +181,7 @@ pytest -q
 run_pipeline.py              data → features → models → walk-forward → backtest → informativeness → nowcast → report
 nowcast.py                   today's regime from the latest close
 robustness.py                seed and K sensitivity
+vol_target.py                volatility targeting from regimes vs trailing vol
 app/dashboard.py             Streamlit dashboard
 src/regimes/
   config.py                  every tunable in one dataclass
@@ -165,6 +195,7 @@ src/regimes/
   informativeness.py         forward outcomes by regime, incremental-information F-test
   nowcast.py                 current regime + HMM probabilities and 21-day outlook
   backtest.py                exposures, Indian cost stacks, engine, metrics, block bootstrap
+  sizing.py                  HMM and trailing-vol forecasts, volatility-targeted exposure
   plots.py                   all static figures
 tests/                       no-lookahead / no-leakage / accounting / loader tests
 notebooks/                   executed walkthrough of the real results
@@ -196,7 +227,7 @@ The crisis state is found reliably; calm vs choppy overlap under 21-day rolling 
 
 ## Next steps
 
-India VIX as a pre-registered feature · regime-probability **position sizing / vol targeting** instead of 0/1 switching (the evidence says regimes forecast risk, not return) · point-in-time constituents · the same study on Bank Nifty and the S&P 500.
+India VIX as a pre-registered feature · combine the HMM and trailing-vol forecasts (e.g. HAR-style regression) and test whether the mix beats trailing vol alone · point-in-time constituents · the same study on Bank Nifty and the S&P 500.
 
 ---
 *Research project, not investment advice.*
