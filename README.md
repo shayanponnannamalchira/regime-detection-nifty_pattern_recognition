@@ -3,6 +3,9 @@
 [![CI](https://github.com/shayanponnannamalchira/regime-detection-nifty_pattern_recognition/actions/workflows/ci.yml/badge.svg)](https://github.com/shayanponnannamalchira/regime-detection-nifty_pattern_recognition/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Data](https://img.shields.io/badge/data-NIFTY%2050%2C%202007--2026-orange)
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://nifty-regimes.streamlit.app/)
+
+**Live dashboard: [nifty-regimes.streamlit.app](https://nifty-regimes.streamlit.app/)**
 
 Unsupervised detection of market regimes (calm / transitional / turbulent) in Indian equities. Four methods (**Gaussian HMM, Gaussian mixture, K-means, LSTM autoencoder**) are compared head to head against a one-line volatility rule, on **19 years of real NIFTY 50 data (4,719 trading days, 47 constituents)**. Everything is evaluated **strictly walk-forward**: causal features, causal HMM filtering, train-only scaling, next-day execution, and Indian transaction costs, with unit tests that enforce no lookahead.
 
