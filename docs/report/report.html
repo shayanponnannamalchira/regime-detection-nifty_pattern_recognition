@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Market regimes on the NIFTY 50: project report</title>
+<meta name="author" content="Shayan Ponnanna Malchira">
+<style>
+  @page { size: 210mm 297mm; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 400 10pt/1.5 "Sitka Text", "Sitka", Georgia, serif; color: $INK; background: #fff;
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { position: relative; width: 210mm; height: 297mm; padding: 20mm 20mm 18mm; overflow: hidden; break-after: page; }
+  .page:last-child { break-after: auto; }
+  .folio { position: absolute; right: 20mm; bottom: 9mm; font: 9pt Bahnschrift, sans-serif; color: $GREY; }
+
+  h1, h2, h3, th, svg text, .by, .key, .answers dt { font-family: Bahnschrift, "DIN Alternate", sans-serif; }
+  h1 { font-size: 39pt; line-height: 1.02; font-weight: 600; font-stretch: 82%; letter-spacing: -0.01em; }
+  h2 { font-size: 15pt; line-height: 1.15; font-weight: 600; font-stretch: 88%; }
+  h3 { font-size: 10.5pt; line-height: 1.3; font-weight: 600; margin: 5mm 0 1.5mm; }
+  p + p { margin-top: 2.4mm; }
+  svg { display: block; overflow: visible; }
+
+  /* a question in the side column, its answer in the wide one */
+  .row { display: grid; grid-template-columns: 44mm 118mm; column-gap: 8mm; }
+  .row + .row { margin-top: 9mm; }
+  .row svg, .row table { margin: 3.5mm 0; }
+  .row > div > :first-child { margin-top: 0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; line-height: 1.35; font-variant-numeric: lining-nums tabular-nums; }
+  th { font-weight: 400; font-size: 8.8pt; color: $GREY; text-align: right; vertical-align: bottom; padding: 0 0 1.2mm 3mm; }
+  td { text-align: right; padding: 1.1mm 0 1.1mm 3mm; border-top: 0.2mm solid #d9deea; }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+
+  .by { margin-top: 5mm; font-size: 10.5pt; color: $GREY; }
+  .bleed { margin: 9mm -20mm 0; }
+  .key { display: flex; gap: 7mm; margin-top: 4mm; font-size: 9pt; }
+  .key i { display: inline-block; width: 3mm; height: 3mm; margin-right: 1.6mm; vertical-align: -0.3mm; }
+  .caption { font-size: 8.8pt; line-height: 1.45; color: $GREY; }
+  .lede { font-size: 11.5pt; line-height: 1.5; margin-top: 8mm; max-width: 150mm; }
+  .answers { margin-top: 8mm; display: grid; grid-template-columns: 62mm 1fr; }
+  .answers dt, .answers dd { padding: 1.8mm 0; border-top: 0.2mm solid #d9deea; }
+  .answers dt { font-size: 10.5pt; padding-right: 6mm; }
+  ul { list-style: none; }
+  li { padding-left: 4mm; text-indent: -4mm; }
+  li::before { content: "\2022"; display: inline-block; width: 4mm; text-indent: 0; }
+  li + li { margin-top: 2.2mm; }
+  code { font-family: Consolas, monospace; font-size: 8.8pt; }
+  pre { font: 8.2pt/1.55 Consolas, monospace; background: #eef2f8; padding: 3.5mm 4mm; margin-top: 3mm; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <h1>The market regimes are real. The trading edge is not.</h1>
+  <p class="by">Market regime detection on the NIFTY 50, by Shayan Ponnanna Malchira, December 2026</p>
+
+  <div class="bleed">$trace</div>
+  <div class="key">
+    <span><i style="background:$CALM"></i>Calm</span>
+    <span><i style="background:$TRANS"></i>Transitional</span>
+    <span><i style="background:$TURB"></i>Turbulent</span>
+  </div>
+  <p class="caption" style="margin-top:1.5mm">Each line is one day's NIFTY 50 return, coloured by what the hidden Markov model said that day.</p>
+
+  <p class="lede">Markets have calm spells and violent ones. I trained four machine-learning methods to recognise them in
+  19 years of Indian stock data without being told the answers, then tested whether knowing the regime helps to forecast
+  risk or make money. Every test uses days the models had not seen.</p>
+
+  <dl class="answers">
+    <dt>Do they match real crises?</dt>
+    <dd>Yes. The hidden Markov model calls $covid of COVID-crash days turbulent, and none in calm 2017.</dd>
+    <dt>Do they warn of risk?</dt>
+    <dd>Yes. Volatility in the next month averages $vol_turb after a turbulent label and $vol_calm after a calm one.</dd>
+    <dt>Do they beat standard risk models?</dt>
+    <dd>Not reliably. K-means may help slightly. The hidden Markov model does not.</dd>
+    <dt>Do they make money?</dt>
+    <dd>No. None of eight strategies beats buying and holding with statistical confidence.</dd>
+  </dl>
+</section>
+
+<section class="page">
+  <div class="row">
+    <h2>What goes in</h2>
+    <div>
+      <p>Daily NIFTY 50 prices from 17 September 2007 to $last ($days trading days), and prices and volumes for 47 member
+      companies. Each day is described by five numbers, all known at that day's close:</p>
+      <table><tbody>
+        <tr><td>5-day and 21-day return</td><td>recent direction</td></tr>
+        <tr><td>21-day volatility</td><td>how much the index is moving</td></tr>
+        <tr><td>Volume compared with normal</td><td>unusual activity</td></tr>
+        <tr><td>63-day correlation between stocks</td><td>whether everything moves together</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <div class="row">
+    <h2>Four ways to find a regime</h2>
+    <div>
+      <h3>Hidden Markov model</h3>
+      <p>Assumes the market sits in a hidden state that tends to persist, so yesterday's state informs today's.</p>
+      <h3>Gaussian mixture</h3>
+      <p>The same idea without memory. Each day is judged alone.</p>
+      <h3>K-means</h3>
+      <p>Assigns each day to the nearest of three typical days.</p>
+      <h3>LSTM autoencoder</h3>
+      <p>A neural network squeezes the last 20 days into three numbers, which are then grouped.</p>
+      <h3>The yardstick</h3>
+      <p>A rule with no machine learning splits days into thirds by volatility. A method that cannot beat it has found
+      nothing new.</p>
+    </div>
+  </div>
+
+  <div class="row">
+    <h2>Testing without seeing the future</h2>
+    <div>
+      <p>The models learn from the first 1,000 days, label the next 63, then learn again with those days included. This
+      repeats from January 2012 to December 2026.</p>
+      $walk
+      <p>The usual way to read a hidden Markov model, the Viterbi path, looks at later days before labelling an earlier
+      one. This project uses the forward filter, which sees only the past. Automated tests scramble all later data and
+      confirm that earlier labels and forecasts do not change.</p>
+    </div>
+  </div>
+  <span class="folio">2</span>
+</section>
+
+<section class="page">
+  <div class="row">
+    <h2>What the regimes look like</h2>
+    <div>
+      <p>These are the hidden Markov model's three states. In turbulent markets stocks fall together, so holding many of
+      them protects less.</p>
+      $regimes
+      <p class="caption">The first three rows describe a model fitted to the full history. The last uses only unseen days.</p>
+    </div>
+  </div>
+
+  <div class="row">
+    <h2>Do they match events we know about?</h2>
+    <div>
+      <p>The models never see dates or news. A good detector should fire in the two crises and stay quiet in 2017.</p>
+      $events
+    </div>
+  </div>
+
+  <div class="row">
+    <h2>What happens after each label?</h2>
+    <div>
+      <p>Average volatility over the next 21 days. For every method, a turbulent label is followed by a rougher month.</p>
+      <div class="key"><span><i style="background:$CALM"></i>after calm</span><span><i style="background:$TRANS"></i>after
+      transitional</span><span><i style="background:$TURB"></i>after turbulent</span></div>
+      $risk
+      <p>Returns also tend to be higher after turbulent labels, because markets often rebound. That evidence is weak: of
+      the four methods, only the Gaussian mixture's gap is significant (t = $gmm_t, against $hmm_t for the hidden Markov model), and it rests on
+      $gmm_spells separate turbulent spells.</p>
+    </div>
+  </div>
+  <span class="folio">3</span>
+</section>
+
+<section class="page">
+  <div class="row">
+    <h2>Do regimes improve a risk forecast?</h2>
+    <div>
+      <p>Banks and funds already forecast volatility with models such as GARCH and HAR. If regimes hold extra information,
+      adding them to HAR should reduce its error over the next 21 days. Pink bars use regimes. Shorter is better.</p>
+      $loss
+      <p>The hidden Markov model adds nothing in any of five random starts. K-means cuts the error by $km_gain, which could
+      still be chance (p = $km_p). GJR-GARCH, which uses no regimes, has the lowest error, though its lead over HAR is not
+      significant either.</p>
+      <p class="caption">Error is QLIKE, a standard measure for volatility forecasts.</p>
+    </div>
+  </div>
+
+  <div class="row">
+    <h2>Do they make money?</h2>
+    <div>
+      <p>The rule: hold the index, and move to cash when the regime is turbulent. Signals trade one day later, with Indian
+      futures costs, and cash earns 5% a year.</p>
+      $trading
+      <p>The chart shows each strategy's Sharpe ratio minus buy-and-hold's, with a 95% interval. Zero means the same as holding. Every interval crosses
+      zero.</p>
+      $gaps
+    </div>
+  </div>
+  <span class="folio">4</span>
+</section>
+
+<section class="page">
+  <div class="row">
+    <h2>Why the best result is not real</h2>
+    <div>
+      <p>The autoencoder's Sharpe of $ae looks better than the index at $bh. Three checks say otherwise.</p>
+      <ul style="margin-top:2.4mm">
+        <li>Its score depends on the random start. Over five starts it averages $ae_mean and ranges from $ae_min to
+        $ae_max. The hidden Markov model stays between $hmm_min and $hmm_max.</li>
+        <li>It was the best of eight tries. A test that allows for this (White's reality check) gives p = $rc_p, so luck
+        explains it easily.</li>
+        <li>The smaller losses of all these strategies come almost entirely from March 2020. The one-line volatility rule
+        avoided most of that fall too.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="row">
+    <h2>What I corrected</h2>
+    <div>
+      <p>A later review of my own work found three problems. None changed the conclusions.</p>
+      <ul style="margin-top:2.4mm">
+        <li>Yearly returns assumed 252 trading days a year. India has about 246, so returns were overstated by up to 0.3
+        points. All figures here are corrected.</li>
+        <li>Futures expire and must be renewed every month, which was not charged. With that cost, buy-and-hold's Sharpe
+        falls from $bh to $roll_bh and the hidden Markov model's from $hmm to $roll_hmm.</li>
+        <li>I had stated the rebound after turbulence as fact. Tested properly, it is only a tendency.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="row">
+    <h2>Limits</h2>
+    <div>
+      <ul>
+        <li>Only about two real crises fall in the test period. The 2008 crash is in the first training window.</li>
+        <li>The company list is today's, which favours survivors. It affects only the volume and correlation measures.</li>
+        <li>The index leaves out dividends, which slightly understates buy-and-hold.</li>
+        <li>The measures look back several weeks, so labels arrive late at turning points.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="row">
+    <h2>Run it yourself</h2>
+    <div>
+      <p>Written in Python with pandas, scikit-learn, hmmlearn and PyTorch. GitHub runs the tests on every change. The
+      reasoning and weakness behind each choice is in <code>METHODOLOGY.md</code>.</p>
+      <pre>pip install -e ".[dev]"
+python vol_forecast.py                # risk forecasts, offline
+python run_pipeline.py --source real  # full study, about 15 minutes
+pytest -q -n auto</pre>
+      <p class="caption" style="margin-top:3mm">github.com/shayanponnannamalchira/regime-detection-nifty_pattern_recognition<br>
+      Research project, not investment advice.</p>
+    </div>
+  </div>
+  <span class="folio">5</span>
+</section>
+</body>
+</html>

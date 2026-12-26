@@ -114,6 +114,17 @@ def run_backtest(px: pd.Series, exposure: pd.Series, cost: CostProfile, cash_rat
     return df
 
 
+def add_roll_costs(df: pd.DataFrame, cost: CostProfile) -> pd.DataFrame:
+    """
+    Charge a futures position for rolling: on the last trading day of each month it is sold and bought again.
+    run_backtest() charges only changes in exposure, which flatters whichever strategy is invested the most.
+    """
+    month = df.index.to_period("M")
+    last_day = np.r_[month[:-1] != month[1:], False]
+    roll = df["pos"] * last_day * (cost.buy_bps + cost.sell_bps) / 1e4
+    return df.assign(ret=df["ret"] - roll, cost=df["cost"] + roll)
+
+
 def metrics(df: pd.DataFrame, cash_rate: float) -> dict:
     ret, pos = df["ret"], df["pos"]
     n = len(ret)
@@ -121,7 +132,8 @@ def metrics(df: pd.DataFrame, cash_rate: float) -> dict:
     eq = (1 + ret).cumprod()
     ex = ret - cash_d
     dd = eq / eq.cummax() - 1
-    years = n / ANN
+    # Calendar years, not n / 252: NSE trades about 246 days a year, so n / 252 overstates CAGR.
+    years = (ret.index[-1] - ret.index[0]).days / 365.25 * n / (n - 1)
     cagr = eq.iloc[-1] ** (1 / years) - 1
     downside = np.sqrt((np.minimum(ex, 0) ** 2).mean())
     turnover = pos.diff().abs().fillna(pos.iloc[0]).sum() / years

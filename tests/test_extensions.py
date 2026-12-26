@@ -12,7 +12,12 @@ warnings.filterwarnings("ignore")
 
 from regimes.config import Config  # noqa: E402
 from regimes.features import compute_features  # noqa: E402
-from regimes.informativeness import forward_outcomes, incremental_vol_test, regime_conditional_table  # noqa: E402
+from regimes.informativeness import (  # noqa: E402
+    forward_outcomes,
+    incremental_vol_test,
+    regime_conditional_table,
+    turbulent_return_test,
+)
 from regimes.nowcast import nowcast, nowcast_markdown  # noqa: E402
 from regimes.synthetic import make_synthetic  # noqa: E402
 
@@ -49,6 +54,15 @@ class TestForwardOutcomes(unittest.TestCase):
         r = res.loc["truth"]
         self.assertGreaterEqual(r["R2_vol_plus_regime"], r["R2_vol_only"] - 1e-12)   # nested model
         self.assertTrue(0 <= r["F_pvalue_median"] <= 1)
+
+
+    def test_turbulent_return_gap_matches_group_means(self):
+        truth = DATA.true_regimes.loc[X.index].to_frame("truth")
+        res = turbulent_return_test(truth, PX, 3).loc["truth"]
+        y = (np.log(PX.shift(-21) / PX) * 12).reindex(X.index)
+        top = truth["truth"] == 2
+        self.assertAlmostEqual(res["ann_return_gap"], y[top].mean() - y[~top].mean(), places=10)
+        self.assertEqual(res["turbulent_spells"], (top & ~top.shift(fill_value=False)).sum())
 
 
 class TestNowcast(unittest.TestCase):

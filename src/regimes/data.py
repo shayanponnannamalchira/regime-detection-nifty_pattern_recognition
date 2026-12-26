@@ -82,6 +82,18 @@ def _download(tickers: list[str], cfg: Config, retries: int = 3) -> pd.DataFrame
     return pd.concat({"Close": close, "Volume": volume}, axis=1)
 
 
+def drop_unfinished_day(raw: pd.DataFrame, now: pd.Timestamp) -> pd.DataFrame:
+    """
+    During market hours Yahoo returns a row for today with the last traded price, not a close, and partial volume.
+    Keep today's row only once the NSE close (15:30 IST) has passed, with 15 minutes of slack.
+    """
+    now = now.tz_convert("Asia/Kolkata")
+    days = pd.DatetimeIndex(raw.index).tz_localize(None).normalize()
+    if (now.hour, now.minute) >= (15, 45):
+        return raw
+    return raw[days < now.tz_localize(None).normalize()]
+
+
 def load_real(cfg: Config, refresh: bool = False) -> MarketData:
     """Download (or load cached) prices for the index and its constituents."""
     import json
@@ -96,7 +108,7 @@ def load_real(cfg: Config, refresh: bool = False) -> MarketData:
         raw = pd.read_pickle(f)
     else:
         print(f"  downloading {len(tickers)} symbols from Yahoo Finance ...", flush=True)
-        raw = _download(tickers, cfg)
+        raw = drop_unfinished_day(_download(tickers, cfg), pd.Timestamp.now(tz="UTC"))
         raw.to_pickle(f)
         meta_f.write_text(json.dumps({"downloaded_at": datetime.now().isoformat(timespec="seconds"),
                                       "start": cfg.start, "end": cfg.end, "tickers": tickers}, indent=2))

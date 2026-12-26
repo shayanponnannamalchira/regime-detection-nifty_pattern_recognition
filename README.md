@@ -48,13 +48,16 @@ The HMM rows use the default seed. With four other seeds HAR + HMM is still behi
 
 | strategy | CAGR | Sharpe | Max drawdown | Sharpe minus buy-and-hold [95% CI] |
 |---|---|---|---|---|
-| Buy and hold | 11.9% | 0.48 | -38.4% | |
-| One-line volatility filter | 10.7% | 0.44 | -22.9% | -0.04 [-0.25, +0.21] |
-| HMM, cash when turbulent | 11.2% | 0.49 | -25.4% | +0.01 [-0.25, +0.28] |
-| LSTM autoencoder, cash when turbulent | 12.8% | 0.61 (seed luck) | -22.5% | +0.13 [-0.18, +0.49] |
-| Position sized by GJR-GARCH forecast | 11.6% | 0.51 | -24.3% | +0.03 [-0.07, +0.15] |
+| Buy and hold | 11.6% | 0.48 | -38.4% | |
+| One-line volatility filter | 10.4% | 0.44 | -22.9% | -0.04 [-0.25, +0.21] |
+| HMM, cash when turbulent | 10.9% | 0.49 | -25.4% | +0.01 [-0.25, +0.28] |
+| LSTM autoencoder, cash when turbulent | 12.5% | 0.61 (seed luck) | -22.5% | +0.13 [-0.18, +0.49] |
+| Position sized by GJR-GARCH forecast | 11.2% | 0.51 | -24.3% | +0.03 [-0.07, +0.15] |
 
 The smaller drawdowns come almost entirely from March 2020, and the one-line filter got the same protection.
+Rolling a futures position every month would cost every strategy more than one point of return a year. Buy-and-hold's
+Sharpe falls from 0.48 to 0.41 and the HMM's from 0.49 to 0.41, so the comparison does not change.
+
 All strategies, cost scenarios, seeds and values of K: [detailed results](docs/RESULTS.md).
 
 ## How it avoids fooling itself
@@ -75,7 +78,7 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e ".[dev]"
 
-pytest -q -n auto                       # 38 tests
+pytest -q -n auto                       # 42 tests
 python vol_forecast.py                  # volatility comparison, offline, from committed data
 python run_pipeline.py --source real    # full study, downloads data, about 15 min
 python nowcast.py --refresh             # today's regime
@@ -95,6 +98,7 @@ src/regimes/
   backtest.py, sizing.py     Indian costs, execution lag, bootstrap, reality check
   evaluation.py, informativeness.py, nowcast.py, plots.py, synthetic.py
 tests/                       lookahead, leakage, accounting and model-recovery tests
+docs/report/                 builds the PDF report from the committed results
 results/real/                every table and figure quoted above
 ```
 

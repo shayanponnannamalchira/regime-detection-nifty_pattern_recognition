@@ -12,7 +12,7 @@ Full tables behind the [README](../README.md). All out-of-sample unless marked d
 | 4 | **But mostly by re-discovering volatility clustering.** Controlling for today's realised vol, only K-means' label adds significant information about next-month vol (F-test p = 0.001, R² 0.29 → 0.35). HMM, GMM and AE do not (p = 0.16-0.39). | `incremental_vol_test.csv` |
 | 5 | **They do not beat buy-and-hold on risk-adjusted return.** **0 of 8** ML strategies has a Sharpe-difference CI above zero. The best one (LSTM-AE, Sharpe 0.61 vs 0.48, CI [-0.18, +0.49]) **turns out to be seed luck**: across 5 seeds it averages 0.45. HMM and GMM are reproducible at 0.49-0.54. | `bootstrap_sharpe_diff.csv`, [robustness](#robustness-to-random-seed-and-k) |
 | 6 | **The drawdown reduction is one event.** All four `risk_off_top` strategies cut max drawdown from -38% to -22..-26% at about the same CAGR, **but all of it comes from March 2020.** Outside 2020 there is no consistent benefit: their worst drawdowns were -22% to -26% in 2012-19 (buy-and-hold -22.5%) and -14% to -21% in 2021-26 (buy-and-hold -17.2%). The one-line vol filter got the same 2020 protection (-15.5%). | see [Drawdown by period](#drawdown-by-period) |
-| 7 | **Turbulent regimes are followed by *higher* returns** (crashes mean-revert), which explains finding 5: stepping out during turbulence dodges the fall but also misses the rebound. | `regime_forward_outcomes.csv` |
+| 7 | **Returns after turbulent labels tend to be higher, but the evidence is weak.** The gap over other days is positive for HMM, GMM and K-means and slightly negative for the autoencoder. Only GMM's is significant (t = 4.3; HMM 1.3, K-means 1.6), and it rests on 14 separate turbulent spells. Leaving during turbulence can therefore miss the rebound. | `turbulent_returns.csv` |
 
 ## What the regimes look like
 
@@ -35,14 +35,14 @@ Out-of-sample 2012-01-20 → 2026-12-11. Futures-style Indian costs (STT 0.05% o
 
 | strategy | CAGR | Sharpe | Max DD | time in market | trades/yr | Sharpe − B&H [95% CI] |
 |---|---|---|---|---|---|---|
-| **Buy & hold** | 11.9% | 0.48 | -38.4% | 100% | 0.1 | |
-| 200-day trend filter | 7.4% | 0.26 | -22.0% | 76% | 9.0 | -0.22 [-0.62, +0.19] |
-| Vol filter (one-liner) | 10.7% | 0.44 | -22.9% | 95% | 1.6 | -0.04 [-0.25, +0.21] |
-| VolQ regime baseline | 9.1% | 0.36 | -22.3% | 87% | 3.5 | -0.12 [-0.40, +0.17] |
-| HMM · risk-off in turbulent | 11.2% | 0.49 | -25.4% | 93% | 1.6 | +0.01 [-0.25, +0.28] |
-| GMM · risk-off in turbulent | 11.4% | 0.49 | -22.2% | 96% | 2.0 | +0.01 [-0.20, +0.25] |
-| K-means · risk-off in turbulent | 10.9% | 0.46 | -25.8% | 95% | 7.0 | -0.02 [-0.29, +0.28] |
-| LSTM-AE · risk-off in turbulent | 12.8% | 0.61* | -22.5% | 84% | 3.8 | +0.13 [-0.18, +0.49] |
+| **Buy & hold** | 11.6% | 0.48 | -38.4% | 100% | 0.1 | |
+| 200-day trend filter | 7.2% | 0.26 | -22.0% | 76% | 8.8 | -0.22 [-0.62, +0.19] |
+| Vol filter (one-liner) | 10.4% | 0.44 | -22.9% | 95% | 1.5 | -0.04 [-0.25, +0.21] |
+| VolQ regime baseline | 8.8% | 0.36 | -22.3% | 87% | 3.4 | -0.12 [-0.40, +0.17] |
+| HMM · risk-off in turbulent | 10.9% | 0.49 | -25.4% | 93% | 1.5 | +0.01 [-0.25, +0.28] |
+| GMM · risk-off in turbulent | 11.1% | 0.49 | -22.2% | 96% | 1.9 | +0.01 [-0.20, +0.25] |
+| K-means · risk-off in turbulent | 10.6% | 0.46 | -25.8% | 95% | 6.8 | -0.02 [-0.29, +0.28] |
+| LSTM-AE · risk-off in turbulent | 12.5% | 0.61* | -22.5% | 84% | 3.7 | +0.13 [-0.18, +0.49] |
 
 \* seed 42; mean over 5 seeds is 0.45 (see robustness below).
 
@@ -90,12 +90,15 @@ reproduce the committed HMM labels exactly.
 
 | strategy | CAGR | vol | Sharpe | Max DD | avg exposure | Sharpe − B&H [95% CI] |
 |---|---|---|---|---|---|---|
-| Buy & hold | 11.9% | 16.1% | 0.48 | -38.4% | 100% | |
-| Vol target, trailing 21-day vol | 11.2% | 14.6% | 0.47 | -30.0% | 97% | -0.01 [-0.09, +0.06] |
-| Vol target, HMM (seed 42) | 11.4% | 14.0% | 0.50 | -28.1% | 94% | +0.02 [-0.09, +0.13] |
+| Buy & hold | 11.6% | 16.1% | 0.48 | -38.4% | 100% | |
+| Vol target, trailing 21-day vol | 10.9% | 14.6% | 0.47 | -30.0% | 97% | -0.01 [-0.09, +0.06] |
+| Vol target, HMM (seed 42) | 11.1% | 14.0% | 0.50 | -28.1% | 94% | +0.02 [-0.09, +0.13] |
 
 Across 5 seeds the HMM version's Sharpe is 0.50-0.51 and its max drawdown -28.1% to -28.6%, so this one is stable,
 unlike the autoencoder above.
+
+This table uses the HMM's one-day-ahead forecast. The [fuller comparison](../README.md#volatility-forecasting) gives the
+HMM a proper 21-day forecast and reaches the same conclusion.
 
 **The regime forecast is the worse volatility forecast.** Against realised vol over the next 21 days, trailing vol has
 correlation 0.49 and log RMSE 0.36; the HMM has 0.32 and 0.46, and overstates vol by about 26% on average. Its

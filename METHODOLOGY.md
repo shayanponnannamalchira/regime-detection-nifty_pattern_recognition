@@ -67,6 +67,8 @@ The standardiser is fit on the training window. The "train_mean" rule drops the 
 * Signal at close *t*; **default execution at close t+1** (lag 2). Lag 1 (same close) is reported as robustness.
 * Cost stacks per side in bps: **futures** = STT 0.05% on sells (the Budget 2026-27 rate effective April 2026; it was 0.02% before) + stamp 0.002% on buys + exchange charge ~0.002% + SEBI fee, plus slippage. **Cash delivery** = STT 0.1% each side + stamp 0.015% on buys + charges (a deliberately harsh upper bound). Slippage 2 bp per side (5 bp as a stress case). Brokerage is negligible on index-sized flat-fee orders. Verify rates before relying on them; they change.
 * Applying today's STT to 2011-2024 overstates historical costs (conservative).
+* **Futures rolls are not in the headline table.** A monthly roll costs about 9.6 bp, or 1.2% a year when fully invested. `roll_costs.csv` repeats the comparison with it: all Sharpe ratios fall by about 0.08 and the gaps to buy-and-hold stay within 0.02.
+* CAGR uses calendar years. Volatility and Sharpe use the usual 252-day convention, and cash accrues at 5% per 252 trading days, which is about 4.9% a calendar year because NSE trades about 246 days.
 * All strategies, including buy-and-hold, start in cash and pay entry costs.
 
 ## 12. Benchmarks and statistics
@@ -109,6 +111,7 @@ After seeing the first real-data results (logged because it matters):
 7. Split max drawdown by sub-period after noticing in the equity chart that the drawdown improvement comes from a single event (2020).
 
 8. Added the volatility forecast comparison and the reality check after seeing findings 4 and 5. The windows, horizon and loss were chosen before the first run and not changed after it. HAR+KMeans was added after the first run, because K-means is the only method that passed the in-sample test and leaving it out would have been an unfair omission.
+9. Second review, after all of the above. **Corrected an error:** CAGR was annualised with 252 trading days, but NSE trades about 246, so every CAGR was overstated by 0.2 to 0.3 points (buy-and-hold 11.9% is really 11.6%). Sharpe, volatility and drawdown were not affected. Added futures roll costs, a significance test for returns after turbulent labels (the earlier text stated that finding too strongly), and a filter that drops today's unfinished price row when data is downloaded during market hours.
 
 No model, feature, K, rule, cost or window was changed after seeing real results. The main run is therefore still a clean walk-forward test of choices fixed in advance.
 

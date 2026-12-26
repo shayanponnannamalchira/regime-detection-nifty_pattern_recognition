@@ -5,8 +5,8 @@ for the initial fit, refit every 63 days, K = 3. Out-of-sample window starts 201
 
 ## Frank verdict (auto-generated from the numbers below)
 
-* Buy-and-hold (out-of-sample window, futures-style costs, exec lag 2): Sharpe 0.48, CAGR 11.9%, max drawdown -38.4%.
-* Best of the 8 ML regime strategies by Sharpe: **AE|risk_off_top** - Sharpe 0.61, CAGR 12.8%, max drawdown -22.5%.
+* Buy-and-hold (out-of-sample window, futures-style costs, exec lag 2): Sharpe 0.48, CAGR 11.6%, max drawdown -38.4%.
+* Best of the 8 ML regime strategies by Sharpe: **AE|risk_off_top** - Sharpe 0.61, CAGR 12.5%, max drawdown -22.5%.
 * Sharpe difference vs buy-and-hold for that strategy: +0.13 (95% block-bootstrap CI [-0.18, +0.49]) -> **the CI includes zero: no statistically distinguishable edge in Sharpe.**
 * 0 of 8 ML strategies have a bootstrap CI entirely above zero. With 8 strategies tested, expect about 0.2 to clear that bar by luck alone, so the best one is selection-biased.
 * Drawdown: buy-and-hold -38.4%; regime strategies range -43.2% to -22.2%.
@@ -67,19 +67,19 @@ Does the regime label predict next-month volatility **beyond** today's realised 
 
 | strategy | CAGR | AnnVol | Sharpe | Sortino | MaxDD | Calmar | TimeInMkt | Turnover/yr | CostDrag_bps/yr |
 |---|---|---|---|---|---|---|---|---|---|
-| BuyHold | 0.119 | 0.161 | 0.480 | 0.664 | -0.384 | 0.311 | 1.000 | 0.069 | 0.166 |
-| Trend200 | 0.074 | 0.115 | 0.256 | 0.359 | -0.220 | 0.339 | 0.757 | 9.034 | 43.290 |
-| VolFilter | 0.107 | 0.141 | 0.445 | 0.626 | -0.229 | 0.466 | 0.954 | 1.586 | 7.464 |
-| HMM|risk_off_top | 0.112 | 0.137 | 0.487 | 0.686 | -0.254 | 0.440 | 0.927 | 1.586 | 7.464 |
-| HMM|train_mean | 0.092 | 0.147 | 0.341 | 0.466 | -0.432 | 0.213 | 0.854 | 1.862 | 8.791 |
-| GMM|risk_off_top | 0.114 | 0.141 | 0.492 | 0.695 | -0.222 | 0.516 | 0.962 | 2.000 | 9.454 |
-| GMM|train_mean | 0.105 | 0.153 | 0.409 | 0.564 | -0.384 | 0.272 | 0.907 | 0.759 | 3.483 |
-| KMeans|risk_off_top | 0.109 | 0.140 | 0.459 | 0.644 | -0.258 | 0.421 | 0.951 | 6.966 | 33.339 |
-| KMeans|train_mean | 0.099 | 0.146 | 0.386 | 0.530 | -0.384 | 0.258 | 0.807 | 1.448 | 6.801 |
-| AE|risk_off_top | 0.128 | 0.133 | 0.608 | 0.862 | -0.225 | 0.569 | 0.841 | 3.793 | 18.079 |
-| AE|train_mean | 0.078 | 0.150 | 0.249 | 0.340 | -0.384 | 0.202 | 0.869 | 2.276 | 10.781 |
-| VolQ|risk_off_top | 0.091 | 0.129 | 0.359 | 0.502 | -0.223 | 0.406 | 0.866 | 3.517 | 16.752 |
-| VolQ|train_mean | 0.087 | 0.145 | 0.313 | 0.428 | -0.339 | 0.257 | 0.825 | 7.793 | 37.319 |
+| BuyHold | 0.116 | 0.161 | 0.480 | 0.664 | -0.384 | 0.302 | 1.000 | 0.067 | 0.162 |
+| Trend200 | 0.072 | 0.115 | 0.256 | 0.359 | -0.220 | 0.330 | 0.757 | 8.801 | 42.173 |
+| VolFilter | 0.104 | 0.141 | 0.445 | 0.626 | -0.229 | 0.453 | 0.954 | 1.545 | 7.271 |
+| HMM|risk_off_top | 0.109 | 0.137 | 0.487 | 0.686 | -0.254 | 0.428 | 0.927 | 1.545 | 7.271 |
+| HMM|train_mean | 0.090 | 0.147 | 0.341 | 0.466 | -0.432 | 0.207 | 0.854 | 1.814 | 8.564 |
+| GMM|risk_off_top | 0.111 | 0.141 | 0.492 | 0.695 | -0.222 | 0.502 | 0.962 | 1.948 | 9.210 |
+| GMM|train_mean | 0.102 | 0.153 | 0.409 | 0.564 | -0.384 | 0.265 | 0.907 | 0.739 | 3.394 |
+| KMeans|risk_off_top | 0.106 | 0.140 | 0.459 | 0.644 | -0.258 | 0.410 | 0.951 | 6.786 | 32.478 |
+| KMeans|train_mean | 0.096 | 0.146 | 0.386 | 0.530 | -0.384 | 0.251 | 0.807 | 1.411 | 6.625 |
+| AE|risk_off_top | 0.125 | 0.133 | 0.608 | 0.862 | -0.225 | 0.554 | 0.841 | 3.695 | 17.613 |
+| AE|train_mean | 0.076 | 0.150 | 0.249 | 0.340 | -0.384 | 0.197 | 0.869 | 2.217 | 10.503 |
+| VolQ|risk_off_top | 0.088 | 0.129 | 0.359 | 0.502 | -0.223 | 0.395 | 0.866 | 3.426 | 16.320 |
+| VolQ|train_mean | 0.085 | 0.145 | 0.313 | 0.428 | -0.339 | 0.250 | 0.825 | 7.592 | 36.356 |
 
 ## Sharpe difference vs buy-and-hold (block bootstrap, 2000 reps)
 

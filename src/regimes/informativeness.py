@@ -53,6 +53,31 @@ def regime_conditional_table(labels: pd.DataFrame, px: pd.Series, h: int = 21, d
     return pd.DataFrame(rows).set_index(["method", "regime"])
 
 
+def turbulent_return_test(labels: pd.DataFrame, px: pd.Series, k: int, h: int = 21) -> pd.DataFrame:
+    """
+    Are returns after a turbulent label different from returns after any other label? Regression on a turbulent-day
+    dummy with Newey-West errors (2h lags), because h-day returns on neighbouring days overlap. The number of
+    separate turbulent spells is reported because it, not the number of days, is the real sample size.
+    """
+    y_all = (np.log(px.shift(-h) / px) * ANN / h).reindex(labels.index)
+    rows = []
+    for m in labels.columns:
+        ok = ((labels[m] >= 0) & y_all.notna()).to_numpy()
+        top = (labels[m].to_numpy() == k - 1)
+        y, A = y_all.to_numpy()[ok], np.column_stack([np.ones(ok.sum()), top[ok]])
+        inv = np.linalg.inv(A.T @ A)
+        beta = inv @ A.T @ y
+        g = A * (y - A @ beta)[:, None]
+        S = g.T @ g
+        for j in range(1, 2 * h + 1):
+            c = g[j:].T @ g[:-j]
+            S += (1 - j / (2 * h + 1)) * (c + c.T)
+        t = beta[1] / np.sqrt((inv @ S @ inv)[1, 1])
+        rows.append({"method": m, "turbulent_spells": int((top & ~np.r_[False, top[:-1]]).sum()),
+                     "ann_return_gap": beta[1], "t": t, "p": 2 * stats.norm.sf(abs(t))})
+    return pd.DataFrame(rows).set_index("method")
+
+
 def _ols_rss(y: np.ndarray, X: np.ndarray) -> float:
     beta, *_ = np.linalg.lstsq(X, y, rcond=None)
     e = y - X @ beta

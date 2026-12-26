@@ -10,8 +10,10 @@ Do regimes improve a proper volatility forecast? And is the best strategy still 
    Scored with QLIKE; Diebold-Mariano tests against HAR. Repeated without 2020.
 2. The same forecasts used for position sizing, after costs (rule and conventions as in vol_target.py).
 3. White's reality check on the 8 ML strategies of the main backtest.
+4. The main backtest again with monthly futures roll costs, rebuilt from the committed labels.
+5. Are returns after turbulent labels really higher?
 
-Writes vol_forecast_*.csv, reality_check.json and figures/vol_forecast.png to the data folder.
+Writes vol_forecast_*.csv, reality_check.json, roll_costs.csv, turbulent_returns.csv and figures/vol_forecast.png to the data folder.
 """
 import argparse
 import json
@@ -30,14 +32,17 @@ sys.path.insert(0, str(Path(__file__).parent / "src"))
 warnings.filterwarnings("ignore")
 
 from regimes.backtest import (  # noqa: E402
+    add_roll_costs,
     bootstrap_sharpe_diff,
     cost_profiles,
     exposure_buyhold,
+    exposure_volfilter,
     metrics,
     reality_check,
     run_backtest,
 )
 from regimes.config import Config  # noqa: E402
+from regimes.informativeness import turbulent_return_test  # noqa: E402
 from regimes.models import MAIN_METHODS  # noqa: E402
 from regimes.sizing import vol_target_exposure  # noqa: E402
 from regimes.volatility import ANN, forecast_all, forward_variance, qlike, score_forecasts  # noqa: E402
@@ -63,6 +68,25 @@ def sizing_table(fc: pd.DataFrame, px: pd.Series, cfg: Config) -> pd.DataFrame:
             row |= {"SharpeDiff": b["obs_diff"], "ci_lo": b["ci_lo"], "ci_hi": b["ci_hi"]}
         rows.append(row)
     return pd.DataFrame(rows).set_index("strategy")
+
+
+def roll_cost_table(folder: Path, px: pd.Series, start: pd.Timestamp, cfg: Config) -> pd.DataFrame:
+    """Headline strategies with and without the cost of rolling a futures position every month."""
+    labels = pd.read_csv(folder / "labels_oos.csv", index_col=0, parse_dates=True).loc[start:]
+    top = cfg.n_regimes - 1
+    exposures = {"BuyHold": exposure_buyhold(px.index, start), "VolFilter": exposure_volfilter(px, start)}
+    exposures |= {f"{m}|risk_off_top": (labels[m] < top).astype(float).where(labels[m] >= 0).reindex(px.index)
+                  for m in labels}
+    cost = cost_profiles(cfg.slippage_bps)["futures"]
+    rows = {}
+    for name, e in exposures.items():
+        base = run_backtest(px, e, cost, cfg.cash_rate, cfg.exec_lag)
+        rolled = add_roll_costs(base, cost)
+        a, b = metrics(base, cfg.cash_rate), metrics(rolled, cfg.cash_rate)
+        rows[name] = {"CAGR": a["CAGR"], "Sharpe": a["Sharpe"], "CAGR_rolled": b["CAGR"], "Sharpe_rolled": b["Sharpe"]}
+    t = pd.DataFrame(rows).T.rename_axis("strategy")
+    t["SharpeDiff_rolled"] = t["Sharpe_rolled"] - t.loc["BuyHold", "Sharpe_rolled"]
+    return t
 
 
 def plot(fc: pd.DataFrame, realised: pd.Series, acc: pd.DataFrame, path: Path):
@@ -119,12 +143,20 @@ def main():
     rc = reality_check(ret[ml + ["BuyHold"]], "BuyHold", cfg.cash_rate, cfg.bootstrap_reps, cfg.bootstrap_block, cfg.seed)
     (folder / "reality_check.json").write_text(json.dumps(rc, indent=2) + "\n")
 
+    rolls = roll_cost_table(folder, px, X.index[cfg.min_train_days], cfg)
+    rolls.to_csv(folder / "roll_costs.csv")
+    labels = pd.read_csv(folder / "labels_oos.csv", index_col=0, parse_dates=True).loc[X.index[cfg.min_train_days]:]
+    rebound = turbulent_return_test(labels, px, cfg.n_regimes, H)
+    rebound.to_csv(folder / "turbulent_returns.csv")
+
     print("\nAccuracy, all days\n", acc.round(3).to_string())
     print("\nAccuracy, without 2020\n", ex2020.round(3).to_string())
     print("\nSeeds\n", seeds.round(4).to_string(index=False))
     print("\nVolatility targeting after costs\n",
           size[["CAGR", "AnnVol", "Sharpe", "MaxDD", "TimeInMkt", "SharpeDiff", "ci_lo", "ci_hi"]].round(3).to_string())
     print("\nReality check on the main backtest:", rc)
+    print("\nWith monthly futures rolls\n", rolls.round(3).to_string())
+    print("\nReturns after turbulent labels\n", rebound.round(3).to_string())
 
 
 if __name__ == "__main__":
