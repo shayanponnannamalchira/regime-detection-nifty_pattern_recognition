@@ -100,15 +100,34 @@ def risk_dots(fwd):
 
 def loss_bars(acc):
     names = {"GJR-GARCH": "GJR-GARCH", "HAR+KMeans": "HAR with K-means regimes", "HAR": "HAR", "HAR+HMM": "HAR with HMM regimes",
+             "HAR+VIX": "HAR with India VIX", "Combination": "GARCH and VIX average", "HAR+returns": "HAR with recent returns",
              "EWMA": "EWMA (RiskMetrics)", "Trailing": "Last 21 days repeated", "HMM": "HMM regimes alone"}
     out, x0 = [], 42
-    for i, (m, v) in enumerate(acc["QLIKE"].sort_values().items()):
+    for i, (m, v) in enumerate(acc["QLIKE"].reindex(names).sort_values().items()):
         y = 1 + i * 6.2
         w = v / 0.4 * 62
         out += [text(0, y + 3.2, names[m], 3.1),
                 f'<rect x="{x0}" y="{y}" width="{w:.2f}" height="4.4" fill="{TURB if m in ("HMM", "HAR+HMM", "HAR+KMeans") else CALM}"/>',
                 text(x0 + w + 1.5, y + 3.2, f"{v:.3f}", 3.1)]
-    return svg(118, 45, out, "Forecast loss by model, lower is better")
+    return svg(118, 63, out, "Forecast loss by model, lower is better")
+
+
+def market_dots(acc):
+    """Change in forecast loss against HAR in each market: with K-means, and with recent returns instead."""
+    q = acc["QLIKE"].unstack("model")
+    gain = q[["HAR+KMeans", "HAR+returns", "HAR+HMM"]].div(q["HAR"], axis=0) - 1
+    order = ["India, NIFTY 50", "US, S&P 500", "UK, FTSE 100", "Germany, DAX", "Japan, Nikkei 225", "Hong Kong, Hang Seng"]
+    out, x0, x1, lo, hi = [], 40, 116, -0.10, 0.05
+    sx = lambda v: x0 + (v - lo) / (hi - lo) * (x1 - x0)
+    for v in (-0.10, -0.05, 0, 0.05):
+        out += [line(sx(v), 5, sx(v), 46, INK if v == 0 else "#d9deea", 0.35 if v == 0 else 0.2),
+                text(sx(v), 3.4, signed(v * 100, 0) + "%" if v else "0", 2.9, INK if v == 0 else GREY, "middle")]
+    for i, m in enumerate(order):
+        y = 9.5 + i * 6.6
+        out.append(text(0, y + 1, m.replace("&", "&amp;"), 3.1))
+        out += [f'<circle cx="{sx(gain.loc[m, c]):.2f}" cy="{y + dy}" r="1.4" fill="{colour}"/>'
+                for c, colour, dy in (("HAR+HMM", CALM, 0), ("HAR+returns", TRANS, 1.2), ("HAR+KMeans", TURB, -1.2))]
+    return svg(118, 47, out, "Change in forecast loss against HAR in six markets")
 
 
 def sharpe_gaps(boot):
@@ -147,6 +166,9 @@ def build_html() -> str:
     roll = read("roll_costs.csv", index_col=0)
     prof = read("hmm_feature_profile.csv", index_col=0)
     rebound = read("turbulent_returns.csv", index_col=0)
+    markets = pd.read_csv(ROOT / "results" / "cross_market" / "accuracy.csv", index_col=[0, 1])
+    pooled = pd.read_csv(ROOT / "results" / "cross_market" / "pooled.csv")
+    pooled = pooled[pooled["sample"] == "without India"].set_index(["model", "against"])["p"]
     check = pd.read_json(RES / "reality_check.json", typ="series")
 
     shares = oos["HMM"].value_counts(normalize=True)
@@ -170,6 +192,9 @@ def build_html() -> str:
         covid=f"{ev.loc['HMM', 'COVID 2020']:.0%}", war=f"{ev.loc['HMM', 'Fed/War 2022']:.0%}",
         vol_turb=f"{fwd.loc[('HMM', 2), 'fwd_21d_vol']:.0%}", vol_calm=f"{fwd.loc[('HMM', 0), 'fwd_21d_vol']:.1%}",
         km_gain=f"{1 - acc.loc['HAR+KMeans', 'QLIKE'] / acc.loc['HAR', 'QLIKE']:.0%}", km_p=f"{acc.loc['HAR+KMeans', 'DM_p']:.2f}",
+        markets=market_dots(markets), pool_km=f"{pooled['HAR+KMeans', 'HAR']:.2f}",
+        pool_ctl=f"{pooled['HAR+returns+KMeans', 'HAR+returns']:.2f}",
+        vix_gain=f"{1 - acc.loc['HAR+VIX', 'QLIKE'] / acc.loc['HAR', 'QLIKE']:.0%}", vix_p=f"{acc.loc['HAR+VIX', 'DM_p']:.3f}",
         rc_p=f"{check['p_value']:.2f}", bh=f"{grid.loc['BuyHold', 'Sharpe']:.2f}", ae=f"{grid.loc['AE|risk_off_top', 'Sharpe']:.2f}",
         ae_mean=f"{seeds.loc['AE', 'mean']:.2f}", ae_min=f"{seeds.loc['AE', 'min']:.2f}", ae_max=f"{seeds.loc['AE', 'max']:.2f}",
         hmm_min=f"{seeds.loc['HMM', 'min']:.2f}", hmm_max=f"{seeds.loc['HMM', 'max']:.2f}",

@@ -72,7 +72,8 @@
     <dt>Do they warn of risk?</dt>
     <dd>Yes. Volatility in the next month averages $vol_turb after a turbulent label and $vol_calm after a calm one.</dd>
     <dt>Do they beat standard risk models?</dt>
-    <dd>Not reliably. K-means may help slightly. The hidden Markov model does not.</dd>
+    <dd>No. The hidden Markov model adds nothing, and the small gain from K-means has a simpler explanation.
+    India VIX, the market's own fear gauge, does improve the forecast.</dd>
     <dt>Do they make money?</dt>
     <dd>No. None of eight strategies beats buying and holding with statistical confidence.</dd>
   </dl>
@@ -165,13 +166,30 @@
       <p>Banks and funds already forecast volatility with models such as GARCH and HAR. If regimes hold extra information,
       adding them to HAR should reduce its error over the next 21 days. Pink bars use regimes. Shorter is better.</p>
       $loss
-      <p>The hidden Markov model adds nothing in any of five random starts. K-means cuts the error by $km_gain, which could
-      still be chance (p = $km_p). GJR-GARCH, which uses no regimes, has the lowest error, though its lead over HAR is not
-      significant either.</p>
+      <p>The hidden Markov model adds nothing in any of five random starts. K-means cuts the error by $km_gain, which on
+      this market alone could be chance (p = $km_p). India VIX, the volatility priced into options, cuts it by $vix_gain
+      (p = $vix_p). It reflects what traders expect, not only what has already happened.</p>
       <p class="caption">Error is QLIKE, a standard measure for volatility forecasts.</p>
     </div>
   </div>
 
+  <div class="row">
+    <h2>Does the <span style="white-space:nowrap">K-means</span> gain hold in other countries?</h2>
+    <div>
+      <p>To find out, I fixed and published the test first, then ran it on five markets this project had never used. The
+      chart shows the change in forecast error compared with HAR. Left of zero is better.</p>
+      <div class="key"><span><i style="background:$TURB"></i>add K-means</span><span><i style="background:$TRANS"></i>add
+      recent returns</span><span><i style="background:$CALM"></i>add hidden Markov model</span></div>
+      $markets
+      <p>K-means helps in all six, and pooled over the five new markets the gain is significant (p = $pool_km). But
+      volatility is known to rise after prices fall, and K-means sees recent returns while HAR does not. Give HAR the same
+      returns and K-means adds nothing (p = $pool_ctl). The gain is real, but regimes are not the reason.</p>
+    </div>
+  </div>
+  <span class="folio">4</span>
+</section>
+
+<section class="page">
   <div class="row">
     <h2>Do they make money?</h2>
     <div>
@@ -183,10 +201,6 @@
       $gaps
     </div>
   </div>
-  <span class="folio">4</span>
-</section>
-
-<section class="page">
   <div class="row">
     <h2>Why the best result is not real</h2>
     <div>
@@ -202,6 +216,10 @@
     </div>
   </div>
 
+  <span class="folio">5</span>
+</section>
+
+<section class="page">
   <div class="row">
     <h2>What I corrected</h2>
     <div>
@@ -235,13 +253,14 @@
       reasoning and weakness behind each choice is in <code>METHODOLOGY.md</code>.</p>
       <pre>pip install -e ".[dev]"
 python vol_forecast.py                # risk forecasts, offline
+python cross_market.py                # six countries, offline
 python run_pipeline.py --source real  # full study, about 15 minutes
 pytest -q -n auto</pre>
       <p class="caption" style="margin-top:3mm">github.com/shayanponnannamalchira/regime-detection-nifty_pattern_recognition<br>
       Research project, not investment advice.</p>
     </div>
   </div>
-  <span class="folio">5</span>
+  <span class="folio">6</span>
 </section>
 </body>
 </html>

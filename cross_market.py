@@ -50,6 +50,23 @@ def download(path: Path):
     d[list(MARKETS)].round(4).to_csv(path)
 
 
+def plot(acc: pd.DataFrame, path: Path):
+    gain = acc["dQLIKE"].unstack("model")[["HAR+KMeans", "HAR+returns", "HAR+HMM"]].div(
+        acc["QLIKE"].unstack("model")["HAR"], axis=0).loc[list(MARKETS.values())]
+    fig, ax = plt.subplots(figsize=(9, 4))
+    y = np.arange(len(gain))
+    for i, (m, colour) in enumerate(zip(gain, ("#e76f51", "#457b9d", "#e9c46a"))):
+        ax.barh(y + (i - 1) * 0.26, gain[m] * 100, 0.24, color=colour, label=m)
+    ax.axvline(0, color="black", lw=0.8)
+    ax.set_yticks(y, gain.index)
+    ax.invert_yaxis()
+    ax.set_xlabel("change in forecast loss compared with HAR, % (left of zero = better)")
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.legend(frameon=False, fontsize=9)
+    fig.tight_layout()
+    fig.savefig(path, dpi=120)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", default="results/cross_market")
@@ -78,23 +95,14 @@ def main():
     models = [c for c in next(iter(losses.values())) if c != "HAR"]
     pooled = pd.DataFrame([{"sample": s, "model": m, **pooled_dm(d, m, H)}
                            for s, d in (("all six", losses), ("without India", others)) for m in models])
+    control = [{"sample": s, "model": "HAR+returns+KMeans", "against": "HAR+returns",
+                **pooled_dm(d, "HAR+returns+KMeans", H, "HAR+returns")}
+               for s, d in (("all six", losses), ("without India", others))]
+    pooled = pd.concat([pooled.assign(against="HAR"), pd.DataFrame(control)], ignore_index=True)
     pooled.to_csv(folder / "pooled.csv", index=False)
-    print("\nPooled over markets, loss minus HAR (negative = better)\n", pooled.round(4).to_string(index=False))
+    print("\nPooled over markets, loss minus benchmark (negative = better)\n", pooled.round(4).to_string(index=False))
 
-    gain = acc["dQLIKE"].unstack("model")[["HAR+KMeans", "HAR+HMM", "GJR-GARCH"]].div(
-        acc["QLIKE"].unstack("model")["HAR"], axis=0).loc[list(MARKETS.values())]
-    fig, ax = plt.subplots(figsize=(9, 4))
-    y = np.arange(len(gain))
-    for i, (m, colour) in enumerate(zip(gain, ("#e76f51", "#e9c46a", "#457b9d"))):
-        ax.barh(y + (i - 1) * 0.26, gain[m] * 100, 0.24, color=colour, label=m)
-    ax.axvline(0, color="black", lw=0.8)
-    ax.set_yticks(y, gain.index)
-    ax.invert_yaxis()
-    ax.set_xlabel("change in forecast loss compared with HAR, % (left of zero = better)")
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.legend(frameon=False, fontsize=9)
-    fig.tight_layout()
-    fig.savefig(folder / "figure.png", dpi=120)
+    plot(acc, folder / "figure.png")
 
 
 if __name__ == "__main__":

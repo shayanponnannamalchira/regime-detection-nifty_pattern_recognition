@@ -48,7 +48,7 @@ from regimes.sizing import vol_target_exposure  # noqa: E402
 from regimes.volatility import ANN, forecast_all, forward_variance, qlike, score_forecasts  # noqa: E402
 
 H = 21
-REGIME_MODELS = ("HMM", "HAR+HMM", "HAR+KMeans", "HAR+VIX+KMeans")
+REGIME_MODELS = ("HMM", "HAR+HMM", "HAR+KMeans", "HAR+returns+KMeans", "HAR+VIX+KMeans")
 
 
 def sizing_table(fc: pd.DataFrame, px: pd.Series, cfg: Config) -> pd.DataFrame:

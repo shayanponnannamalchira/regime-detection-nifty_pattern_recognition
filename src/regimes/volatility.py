@@ -11,6 +11,8 @@ against the models a volatility desk would use as benchmarks.
     HMM        regime variances weighted by the state probabilities expected over the next h days
     HAR        OLS of log future variance on log past variance at three horizons (5, 21, 63 days)
     HAR+HMM    HAR plus the HMM's filtered state probabilities    <- the question of interest
+    HAR+returns, HAR+returns+KMeans   control: K-means sees recent returns and HAR does not, so K-means could
+               look useful only because volatility rises after falls (the leverage effect)
     HAR+VIX    HAR plus India VIX, the volatility priced into NIFTY options (only if a VIX series is given)
     HAR+VIX+KMeans, and Combination = equal-weight average of GJR-GARCH and HAR+VIX
     HAR+KMeans HAR plus K-means regime dummies (K-means is the one method that passed the in-sample test)
@@ -112,7 +114,7 @@ def hmm_forecast(model: HMMRegime, post: np.ndarray, r_train: np.ndarray, h: int
 
 
 # ---------------------------------------------------------------- walk-forward
-def _block(Xv, r, F, log_target, s, e, vol_idx, cfg: Config, h: int, seed: int, log_vix=None) -> dict:
+def _block(Xv, r, F, log_target, s, e, vol_idx, cfg: Config, h: int, seed: int, ret_idx, log_vix=None) -> dict:
     """All models fitted on rows [0, s) and applied to rows [s, e)."""
     hmm = HMMRegime(cfg, cfg.n_regimes, vol_idx, seed=seed).fit(Xv[:s])
     post = hmm.posterior(Xv[:e])
@@ -123,7 +125,8 @@ def _block(Xv, r, F, log_target, s, e, vol_idx, cfg: Config, h: int, seed: int, 
         "GJR-GARCH": gjr_forecast(*gjr, r[:e], h)[s:],
         "HMM": hmm_forecast(hmm, post, r[:s], h)[s:],
     }
-    designs = {"HAR": [], "HAR+HMM": [post[:, 1:]], "HAR+KMeans": [dummies]}      # calm is the reference state
+    designs = {"HAR": [], "HAR+HMM": [post[:, 1:]], "HAR+KMeans": [dummies],
+               "HAR+returns": [Xv[:e, ret_idx]], "HAR+returns+KMeans": [Xv[:e, ret_idx], dummies]}      # calm is the reference state
     if log_vix is not None:
         vix = log_vix[:e, None]
         designs |= {"HAR+VIX": [vix], "HAR+VIX+KMeans": [vix, dummies]}
@@ -147,13 +150,15 @@ def forecast_all(X: pd.DataFrame, px: pd.Series, cfg: Config, h: int = 21, seed:
     Xv, rv, Fv = X.to_numpy(), r.to_numpy(), F.to_numpy()
     log_target = np.log(forward_variance(r_full, h).reindex(X.index).to_numpy())
     vol_idx = list(X.columns).index(cfg.vol_col)
+    ret_idx = [i for i, c in enumerate(X.columns) if c.startswith("ret_")]
     log_vix = None if vix is None else np.log(vix.reindex(X.index).ffill(limit=5)).to_numpy()
     starts = range(cfg.min_train_days, len(X), cfg.refit_every)
     ends = [min(s + cfg.refit_every, len(X)) for s in starts]
     blocks = Parallel(n_jobs=n_jobs)(
-        delayed(_block)(Xv, rv, Fv, log_target, s, e, vol_idx, cfg, h, seed, log_vix) for s, e in zip(starts, ends))
+        delayed(_block)(Xv, rv, Fv, log_target, s, e, vol_idx, cfg, h, seed, ret_idx, log_vix) for s, e in zip(starts, ends))
 
-    cols = ["Trailing", "EWMA", "GJR-GARCH", "HMM", "HAR", "HAR+HMM", "HAR+KMeans"]
+    cols = ["Trailing", "EWMA", "GJR-GARCH", "HMM", "HAR", "HAR+HMM", "HAR+KMeans", "HAR+returns",
+            "HAR+returns+KMeans"]
     if vix is not None:
         cols += ["HAR+VIX", "HAR+VIX+KMeans", "Combination"]
     out = pd.DataFrame(np.nan, index=X.index, columns=cols)

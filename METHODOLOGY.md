@@ -97,6 +97,14 @@ The standardiser is fit on the training window. The "train_mean" rule drops the 
 
 All results are reported whichever way they come out.
 
+**Results.**
+* Question 1: yes. HAR+VIX has 15% lower loss than HAR (p = 0.003), and it holds without 2020 (p = 0.001). The equal-weight average has the lowest loss (0.224), but its lead over HAR+VIX is not significant (p = 0.60).
+* Question 2: no (p = 0.33).
+* Question 3: K-means yes (p = 0.019, or 0.037 after correcting for testing two methods), HMM no (p = 0.33).
+
+**A check added afterwards.** K-means sees 5-day and 21-day returns and HAR does not, and volatility is known to rise after falls (the leverage effect). So HAR+returns was added as a control. It does at least as well as HAR+KMeans on average, and adding K-means on top of it gives nothing (p = 0.34 in the five markets). The K-means gain is real, but it is the leverage effect and not evidence for regimes.
+**Weakness:** the six markets share global crises, so they are less than six independent tests. Pooling by date accounts for this.
+
 ## 13. Bias checklist
 | risk | what I did | residual risk |
 |---|---|---|
@@ -124,6 +132,7 @@ After seeing the first real-data results (logged because it matters):
 
 8. Added the volatility forecast comparison and the reality check after seeing findings 4 and 5. The windows, horizon and loss were chosen before the first run and not changed after it. HAR+KMeans was added after the first run, because K-means is the only method that passed the in-sample test and leaving it out would have been an unfair omission.
 9. Second review, after all of the above. **Corrected an error:** CAGR was annualised with 252 trading days, but NSE trades about 246, so every CAGR was overstated by 0.2 to 0.3 points (buy-and-hold 11.9% is really 11.6%). Sharpe, volatility and drawdown were not affected. Added futures roll costs, a significance test for returns after turbulent labels (the earlier text stated that finding too strongly), and a filter that drops today's unfinished price row when data is downloaded during market hours.
+10. Added India VIX and five other markets. Their design was committed before the runs (section 12c). The HAR+returns control was added after seeing that K-means passed.
 
 No model, feature, K, rule, cost or window was changed after seeing real results. The main run is therefore still a clean walk-forward test of choices fixed in advance.
 
