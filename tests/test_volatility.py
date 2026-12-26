@@ -15,6 +15,7 @@ from regimes.volatility import (
     forecast_all,
     forward_variance,
     gjr_forecast,
+    pooled_dm,
     qlike,
     score_forecasts,
 )
@@ -117,3 +118,23 @@ def test_reality_check_separates_skill_from_luck():
     skilled = noise.assign(s3=noise["s3"] + 0.002)
     res = reality_check(skilled, "B", 0.0, 300, 21)
     assert res["best"] == "s3" and res["p_value"] < 0.05
+
+
+def test_vix_models_are_causal_and_use_the_vix(market, forecasts):
+    X, px = market
+    q = 900
+    vix = pd.Series(np.exp(np.random.default_rng(3).normal(3, 0.3, len(px))), index=px.index)
+    later = vix.copy()
+    later[later.index >= X.index[q]] *= 3
+    a, b = forecast_all(X, px, CFG, H, vix=vix), forecast_all(X, px, CFG, H, vix=later)
+    pd.testing.assert_frame_equal(a.iloc[:q], b.iloc[:q])
+    assert not np.allclose(a["HAR+VIX"].iloc[q:], b["HAR+VIX"].iloc[q:])
+    pd.testing.assert_frame_equal(a[forecasts.columns], forecasts)             # VIX changes no other model
+    np.testing.assert_allclose(a["Combination"], (a["GJR-GARCH"] + a["HAR+VIX"]) / 2)
+
+
+def test_pooled_dm_does_not_gain_significance_from_duplicated_markets():
+    rng = np.random.default_rng(4)
+    loss = pd.DataFrame({"HAR": 1.0, "M": 1 + rng.normal(-0.01, 0.2, 1000)})
+    one, many = pooled_dm({"a": loss}, "M", 5), pooled_dm({k: loss for k in "abcdef"}, "M", 5)
+    assert one["t"] == pytest.approx(many["t"])

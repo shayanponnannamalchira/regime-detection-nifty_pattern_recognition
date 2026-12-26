@@ -6,7 +6,7 @@ Do regimes improve a proper volatility forecast? And is the best strategy still 
     python vol_forecast.py --seeds 42,1,2,3,4    # repeat the HMM-based models with other seeds
 
 1. Walk-forward forecasts of the next 21 days' variance: trailing, EWMA, GJR-GARCH, HMM, HAR, HAR+HMM,
-   HAR+KMeans.
+   HAR+KMeans, and three that also use India VIX (from results/real/india_vix.csv, if it is there).
    Scored with QLIKE; Diebold-Mariano tests against HAR. Repeated without 2020.
 2. The same forecasts used for position sizing, after costs (rule and conventions as in vol_target.py).
 3. White's reality check on the 8 ML strategies of the main backtest.
@@ -48,7 +48,7 @@ from regimes.sizing import vol_target_exposure  # noqa: E402
 from regimes.volatility import ANN, forecast_all, forward_variance, qlike, score_forecasts  # noqa: E402
 
 H = 21
-REGIME_MODELS = ("HMM", "HAR+HMM", "HAR+KMeans")
+REGIME_MODELS = ("HMM", "HAR+HMM", "HAR+KMeans", "HAR+VIX+KMeans")
 
 
 def sizing_table(fc: pd.DataFrame, px: pd.Series, cfg: Config) -> pd.DataFrame:
@@ -118,17 +118,23 @@ def main():
     cfg, folder = Config(), Path(args.data)
     X = pd.read_csv(folder / "features.csv", index_col=0, parse_dates=True)[list(cfg.feature_cols)]
     px = pd.read_csv(folder / "index_close.csv", index_col=0, parse_dates=True)["close"]
+    vix_file = folder / "india_vix.csv"
+    vix = pd.read_csv(vix_file, index_col=0, parse_dates=True)["close"] if vix_file.exists() else None
     realised = forward_variance(px.pct_change(), H)
     pd.set_option("display.width", 200)
 
     seed_rows = []
     for i, seed in enumerate(int(s) for s in args.seeds.split(",")):
-        f = forecast_all(X, px, cfg, H, seed=seed, n_jobs=args.jobs)
+        f = forecast_all(X, px, cfg, H, seed=seed, n_jobs=args.jobs, vix=vix)
         a = score_forecasts(f, realised, H)
-        seed_rows += [{"seed": seed, "model": m, **a.loc[m, ["QLIKE", "dQLIKE", "DM_p"]]} for m in REGIME_MODELS]
+        seed_rows += [{"seed": seed, "model": m, **a.loc[m, ["QLIKE", "dQLIKE", "DM_p"]]} for m in REGIME_MODELS if m in a.index]
         if i == 0:
             fc, acc = f, a
     ex2020 = score_forecasts(fc[fc.index.year != 2020], realised, H)
+    if vix is not None:
+        vs_vix = score_forecasts(fc, realised, H, benchmark="HAR+VIX")
+        vs_vix.to_csv(folder / "vol_forecast_accuracy_vs_vix.csv")
+        print("\nTested against HAR+VIX\n", vs_vix.round(4).to_string())
     size = sizing_table(fc, px, cfg)
     seeds = pd.DataFrame(seed_rows)
     acc.to_csv(folder / "vol_forecast_accuracy.csv")

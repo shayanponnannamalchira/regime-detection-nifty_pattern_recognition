@@ -11,6 +11,8 @@ against the models a volatility desk would use as benchmarks.
     HMM        regime variances weighted by the state probabilities expected over the next h days
     HAR        OLS of log future variance on log past variance at three horizons (5, 21, 63 days)
     HAR+HMM    HAR plus the HMM's filtered state probabilities    <- the question of interest
+    HAR+VIX    HAR plus India VIX, the volatility priced into NIFTY options (only if a VIX series is given)
+    HAR+VIX+KMeans, and Combination = equal-weight average of GJR-GARCH and HAR+VIX
     HAR+KMeans HAR plus K-means regime dummies (K-means is the one method that passed the in-sample test)
 
 HAR normally uses intraday realised variance at 1, 5 and 22 days. Only daily closes are available here, and one
@@ -110,25 +112,31 @@ def hmm_forecast(model: HMMRegime, post: np.ndarray, r_train: np.ndarray, h: int
 
 
 # ---------------------------------------------------------------- walk-forward
-def _block(Xv, r, F, log_target, s, e, vol_idx, cfg: Config, h: int, seed: int) -> dict:
+def _block(Xv, r, F, log_target, s, e, vol_idx, cfg: Config, h: int, seed: int, log_vix=None) -> dict:
     """All models fitted on rows [0, s) and applied to rows [s, e)."""
     hmm = HMMRegime(cfg, cfg.n_regimes, vol_idx, seed=seed).fit(Xv[:s])
     post = hmm.posterior(Xv[:e])
-    F_hmm = np.column_stack([F[:e], post[:, 1:]])             # calm is the reference state
     lab = KMeansRegime(cfg, cfg.n_regimes, vol_idx, seed=seed).fit(Xv[:s]).predict(Xv[:e])
-    F_km = np.column_stack([F[:e]] + [lab == j for j in range(1, cfg.n_regimes)])
+    dummies = np.column_stack([lab == j for j in range(1, cfg.n_regimes)])
     gjr = fit_gjr(r[:s])
-    return {
+    out = {
         "GJR-GARCH": gjr_forecast(*gjr, r[:e], h)[s:],
         "HMM": hmm_forecast(hmm, post, r[:s], h)[s:],
-        "HAR": predict_har(fit_har(F[:e], log_target, s, h), F[s:e]),
-        "HAR+HMM": predict_har(fit_har(F_hmm, log_target, s, h), F_hmm[s:e]),
-        "HAR+KMeans": predict_har(fit_har(F_km, log_target, s, h), F_km[s:e]),
     }
+    designs = {"HAR": [], "HAR+HMM": [post[:, 1:]], "HAR+KMeans": [dummies]}      # calm is the reference state
+    if log_vix is not None:
+        vix = log_vix[:e, None]
+        designs |= {"HAR+VIX": [vix], "HAR+VIX+KMeans": [vix, dummies]}
+    for name, extra in designs.items():
+        A = np.column_stack([F[:e], *extra])
+        out[name] = predict_har(fit_har(A, log_target, s, h), A[s:e])
+    if log_vix is not None:
+        out["Combination"] = (out["GJR-GARCH"] + out["HAR+VIX"]) / 2
+    return out
 
 
 def forecast_all(X: pd.DataFrame, px: pd.Series, cfg: Config, h: int = 21, seed: int | None = None,
-                 n_jobs: int = 1) -> pd.DataFrame:
+                 n_jobs: int = 1, vix: pd.Series | None = None) -> pd.DataFrame:
     """Out-of-sample variance forecasts for the next h days, one column per model. NaN before the first test day."""
     from joblib import Parallel, delayed
 
@@ -139,12 +147,15 @@ def forecast_all(X: pd.DataFrame, px: pd.Series, cfg: Config, h: int = 21, seed:
     Xv, rv, Fv = X.to_numpy(), r.to_numpy(), F.to_numpy()
     log_target = np.log(forward_variance(r_full, h).reindex(X.index).to_numpy())
     vol_idx = list(X.columns).index(cfg.vol_col)
+    log_vix = None if vix is None else np.log(vix.reindex(X.index).ffill(limit=5)).to_numpy()
     starts = range(cfg.min_train_days, len(X), cfg.refit_every)
     ends = [min(s + cfg.refit_every, len(X)) for s in starts]
     blocks = Parallel(n_jobs=n_jobs)(
-        delayed(_block)(Xv, rv, Fv, log_target, s, e, vol_idx, cfg, h, seed) for s, e in zip(starts, ends))
+        delayed(_block)(Xv, rv, Fv, log_target, s, e, vol_idx, cfg, h, seed, log_vix) for s, e in zip(starts, ends))
 
     cols = ["Trailing", "EWMA", "GJR-GARCH", "HMM", "HAR", "HAR+HMM", "HAR+KMeans"]
+    if vix is not None:
+        cols += ["HAR+VIX", "HAR+VIX+KMeans", "Combination"]
     out = pd.DataFrame(np.nan, index=X.index, columns=cols)
     out["Trailing"] = (r_full**2).rolling(21).mean().reindex(X.index)
     out["EWMA"] = (r_full**2).ewm(alpha=1 - EWMA_LAMBDA, adjust=False).mean().reindex(X.index)
@@ -175,6 +186,15 @@ def diebold_mariano(loss_a, loss_b, h: int) -> dict:
         return {"diff": float(d.mean()), "t": np.nan, "p": np.nan}
     t = d.mean() / np.sqrt(lrv / n)
     return {"diff": float(d.mean()), "t": float(t), "p": float(2 * stats.norm.sf(abs(t)))}
+
+
+def pooled_dm(losses: dict[str, pd.DataFrame], model: str, h: int, benchmark: str = "HAR") -> dict:
+    """
+    One Diebold-Mariano test over several markets. Losses are averaged across markets by date first, so days on
+    which every market moves together count once, not once per market.
+    """
+    gap = pd.concat({m: loss[model] - loss[benchmark] for m, loss in losses.items()}, axis=1).mean(axis=1).dropna()
+    return diebold_mariano(gap, np.zeros(len(gap)), h)
 
 
 def score_forecasts(fc: pd.DataFrame, realised: pd.Series, h: int, benchmark: str = "HAR") -> pd.DataFrame:

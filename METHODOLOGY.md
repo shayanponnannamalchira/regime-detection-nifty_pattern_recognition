@@ -85,6 +85,18 @@ The standardiser is fit on the training window. The "train_mean" rule drops the 
 **Leakage trap:** the last 21 training rows have targets that extend into the test block. They are excluded (tested).
 **Weaknesses:** (1) Only daily closes, so realised variance is noisy and HAR uses 5/21/63 days instead of the usual 1/5/22. (2) HAR is nested in HAR+HMM, so if regimes add nothing the bigger model is expected to score slightly worse from estimation noise. The result therefore reads "no gain", not "regimes are harmful". (3) GJR-GARCH and HAR over-forecast volatility on average (18% and 14%, in logs); no bias correction was added after seeing this.
 
+## 12c. Extension: India VIX and five other markets
+**This section was committed before either study was run.** The git history shows it.
+
+**India VIX.** It is the volatility priced into NIFTY options, so it contains what traders expect, not just what has happened. Three models are added to 12b: HAR+VIX (log VIX as a fourth regressor), HAR+VIX+KMeans, and an equal-weight average of GJR-GARCH and HAR+VIX. Weights are not fitted. Gaps in the VIX series are filled with the last value, for at most 5 days.
+* Question 1: does HAR+VIX beat HAR?
+* Question 2: does K-means still add anything once VIX is included? The test is against HAR+VIX.
+
+**Other markets.** On the NIFTY, HAR+KMeans beat HAR with p = 0.07, which is neither a finding nor nothing. New data can settle it. The contest is repeated on the S&P 500, FTSE 100, DAX, Nikkei 225 and Hang Seng with the same dates and settings, using only the features an index provides by itself (5-day return, 21-day return, 21-day volatility).
+* Question 3: do K-means or HMM regimes improve HAR in the five markets not used so far? One pooled Diebold-Mariano test per method, on losses averaged across markets by date, because crises hit all markets at once.
+
+All results are reported whichever way they come out.
+
 ## 13. Bias checklist
 | risk | what I did | residual risk |
 |---|---|---|
