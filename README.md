@@ -4,6 +4,8 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
+**[Open the interactive dashboard](https://nifty-regimes.streamlit.app/)** to explore the regimes, forecasts and backtests.
+
 **Can machine learning recognise calm and turbulent markets, and is that worth anything to a trader?**
 
 I trained a hidden Markov model, a Gaussian mixture, K-means and an LSTM autoencoder on 19 years of NIFTY 50 data
