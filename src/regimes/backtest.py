@@ -165,6 +165,27 @@ def bootstrap_sharpe_diff(ret_s: pd.Series, ret_b: pd.Series, cash_rate: float,
             "p_better": float((diffs > 0).mean())}
 
 
+def reality_check(returns: pd.DataFrame, benchmark: str, cash_rate: float, reps: int, block: int, seed: int = 0) -> dict:
+    """
+    White's (2000) reality check on Sharpe differences: is the BEST of several strategies better than the benchmark
+    once you account for having picked the best? Every strategy is resampled on the same blocks of days, and the
+    observed maximum is compared with the maximum of the re-centred bootstrap differences.
+    """
+    cash_d = (1 + cash_rate) ** (1 / ANN) - 1
+    names = [c for c in returns.columns if c != benchmark]
+    M = returns[names + [benchmark]].to_numpy() - cash_d
+    sharpe = lambda A: A.mean(axis=0) / A.std(axis=0, ddof=1) * np.sqrt(ANN)
+    diff = lambda A: sharpe(A)[:-1] - sharpe(A)[-1]
+    n, obs = len(M), diff(M)
+    rng = np.random.default_rng(seed)
+    nb, hits = int(np.ceil(n / block)), 0
+    for _ in range(reps):
+        idx = ((rng.integers(0, n, nb)[:, None] + np.arange(block)[None, :]) % n).ravel()[:n]
+        hits += (diff(M[idx]) - obs).max() >= obs.max()
+    return {"best": names[int(obs.argmax())], "best_diff": float(obs.max()), "n_strategies": len(names),
+            "p_value": float((hits + 1) / (reps + 1))}
+
+
 # ---------------------------------------------------------------- orchestration
 def build_strategies(px, X_index, labels, blocks, k, cfg: Config) -> dict[str, pd.Series]:
     start = X_index[cfg.min_train_days]

@@ -1,6 +1,6 @@
 # Methodology: every design choice in plain language
 
-Format for each choice: **what** I did, **why**, and **the weakness** (so you can answer "what's wrong with it?" before they ask).
+Format for each choice: **what** I did, **why**, and **the weakness**.
 
 ## 1. Framing
 **What:** find regimes first, judge them by pattern quality (stability, agreement, event alignment), then use trading only as a test of whether they carry information.
@@ -73,6 +73,15 @@ The standardiser is fit on the training window. The "train_mean" rule drops the 
 * **Buy-and-hold**, **200-day trend filter**, **vol filter** (cash when 21d vol exceeds its expanding 80th percentile), **VolQ**. The key question is not "does it beat buy-and-hold" but "does it beat a one-line rule".
 * **Block bootstrap** (21-day blocks, paired days) of Sharpe(strategy) - Sharpe(buy-and-hold). A point estimate of Sharpe on ~14 years is very noisy; the CI shows whether any edge is distinguishable from zero.
 * Multiple testing: 8 ML strategies were evaluated, so the best one is selection-biased. The report states how many would clear the bar by luck.
+* **White's reality check** puts a p-value on that: all 8 strategies are resampled on the same blocks, and the best observed Sharpe difference is compared with the best one luck produces.
+
+## 12b. Volatility forecast comparison (`volatility.py`)
+**What:** walk-forward forecasts of the variance of the next 21 days from trailing variance, EWMA (lambda 0.94), GJR-GARCH(1,1), the HMM alone, HAR, HAR plus the HMM's filtered probabilities, and HAR plus K-means dummies. All refit on the schedule of section 7.
+**Why:** the F-test in `informativeness.py` is in-sample and controls for one volatility measure. HAR+HMM against HAR asks the same question out-of-sample, against a model that already uses volatility at three horizons.
+**Loss:** QLIKE, because it ranks forecasts correctly even though realised variance is a noisy measure of true variance (Patton 2011).
+**Test:** Diebold-Mariano with a Newey-West variance (42 lags), because 21-day targets overlap.
+**Leakage trap:** the last 21 training rows have targets that extend into the test block. They are excluded (tested).
+**Weaknesses:** (1) Only daily closes, so realised variance is noisy and HAR uses 5/21/63 days instead of the usual 1/5/22. (2) HAR is nested in HAR+HMM, so if regimes add nothing the bigger model is expected to score slightly worse from estimation noise. The result therefore reads "no gain", not "regimes are harmful". (3) GJR-GARCH and HAR over-forecast volatility on average (18% and 14%, in logs); no bias correction was added after seeing this.
 
 ## 13. Bias checklist
 | risk | what I did | residual risk |
@@ -98,6 +107,8 @@ After seeing the first real-data results (logged because it matters):
 5. Reworded the auto-verdict line comparing the best ML strategy with the best simple rule. It printed a bold "Yes", which overstated a best-of-8 vs best-of-3 comparison with a CI that includes zero. **Presentation only: no number changed.**
 6. Added `robustness.py` (seed and K sensitivity) because the top strategy turned out to be the autoencoder, the most seed-sensitive method. This is a check on the headline, not a tuning step: nothing in the main configuration was changed in response.
 7. Split max drawdown by sub-period after noticing in the equity chart that the drawdown improvement comes from a single event (2020).
+
+8. Added the volatility forecast comparison and the reality check after seeing findings 4 and 5. The windows, horizon and loss were chosen before the first run and not changed after it. HAR+KMeans was added after the first run, because K-means is the only method that passed the in-sample test and leaving it out would have been an unfair omission.
 
 No model, feature, K, rule, cost or window was changed after seeing real results. The main run is therefore still a clean walk-forward test of choices fixed in advance.
 

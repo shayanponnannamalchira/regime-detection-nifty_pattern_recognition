@@ -62,10 +62,6 @@ class TestNowcast(unittest.TestCase):
         self.assertIn("Consensus", nowcast_markdown(nc))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestRealLoaderOffline(unittest.TestCase):
     """load_real() on a fake cached download: no internet needed."""
 
@@ -92,3 +88,7 @@ class TestRealLoaderOffline(unittest.TestCase):
         self.assertTrue(np.isnan(data.stock_volume.loc[idx[50], "AAA.NS"]))
         dq = data_quality_report(data)
         self.assertEqual(dq["constituents_kept"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

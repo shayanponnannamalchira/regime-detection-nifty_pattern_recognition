@@ -167,7 +167,7 @@ class TestEvaluation(unittest.TestCase):
 
 
 class TestOptionalBackends(unittest.TestCase):
-    """These only run if hmmlearn / torch are installed (they are NOT in the build sandbox)."""
+    """These only run if hmmlearn / torch are installed."""
 
     def test_hmmlearn_backend_matches_numpy_and_filter_consistent(self):
         try:

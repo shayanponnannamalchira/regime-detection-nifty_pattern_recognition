@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nifty-regimes"
-version = "1.0.0"
+version = "1.1.0"
 description = "Market regime pattern recognition on NIFTY 50: HMM, GMM, K-means and LSTM autoencoder, evaluated walk-forward with Indian transaction costs."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -16,8 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 ae = ["torch>=2.0"]
-app = ["streamlit>=1.45", "plotly>=5.20"]
-dev = ["pytest>=7.0", "ruff>=0.5", "jupyter>=1.0", "nbconvert>=7.0"]
+dev = ["pytest>=7.0", "pytest-xdist>=3.5", "pytest-cov>=5.0", "ruff>=0.5", "jupyter>=1.0", "nbconvert>=7.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

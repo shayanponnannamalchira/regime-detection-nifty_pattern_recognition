@@ -64,7 +64,8 @@ def incremental_vol_test(labels: pd.DataFrame, px: pd.Series, cur_log_vol: pd.Se
     """
     Restricted:   log fwd_vol = a + b * log current_vol
     Unrestricted: log fwd_vol = a + b * log current_vol + sum_r c_r * 1[regime = r]   (r = 1..K-1)
-    Reports the out-of-sample R^2 of each and the F-test p-value of the regime dummies, on non-overlapping
+    Reports the in-sample R^2 of each (volatility.py runs
+    the out-of-sample version) and the F-test p-value of the regime dummies, on non-overlapping
     samples. A small p-value means the regime label knows something about next month's volatility that
     today's volatility does not.
     """

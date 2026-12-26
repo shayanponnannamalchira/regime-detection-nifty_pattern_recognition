@@ -222,7 +222,7 @@ class AERegime(BaseRegimeModel):
         lat = self._latent_windows(W)
         self.km = KMeans(self.k, n_init=10, random_state=self.seed).fit(lat)
 
-    # ---- torch LSTM autoencoder (untested in the build sandbox - see README) ----
+    # ---- torch LSTM autoencoder ----
     def _fit_torch(self, W):
         import torch
         import torch.nn as nn
