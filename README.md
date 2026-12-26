@@ -99,11 +99,18 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e ".[dev]"
 
-pytest -q -n auto                       # 44 tests
+pytest -q -n auto                       # 44 tests, plus 3 for the dashboard if it is installed
 python vol_forecast.py                  # volatility comparison, offline, from committed data
 python cross_market.py                  # the same test on six countries, offline
 python run_pipeline.py --source real    # full study, downloads data, about 15 min
 python nowcast.py --refresh             # today's regime
+```
+
+The dashboard reads the committed results and needs only four packages:
+
+```bash
+pip install -r app/requirements.txt
+streamlit run app/dashboard.py
 ```
 
 On Windows, `powershell -ExecutionPolicy Bypass -File setup.ps1` does the whole setup.
@@ -120,6 +127,7 @@ src/regimes/
   backtest.py, sizing.py     Indian costs, execution lag, bootstrap, reality check
   evaluation.py, informativeness.py, nowcast.py, plots.py, synthetic.py
 tests/                       lookahead, leakage, accounting and model-recovery tests
+app/dashboard.py             Streamlit dashboard, reads results/ and fits nothing
 docs/report/                 builds the PDF report from the committed results
 results/                     every table and figure quoted above
 ```

@@ -1,0 +1,5 @@
+# The dashboard only reads results/, so it needs nothing from the research stack.
+numpy>=1.26
+pandas>=2.0
+plotly>=6.0
+streamlit>=1.50

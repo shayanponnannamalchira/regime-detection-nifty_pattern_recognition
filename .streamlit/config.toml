@@ -1,0 +1,11 @@
+[theme]
+base = "light"
+primaryColor = "#d11f66"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#eef2f8"
+textColor = "#1a2350"
+font = "sans-serif"
+headingFont = "'Barlow Semi Condensed':https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600&display=swap, sans-serif"
+
+[browser]
+gatherUsageStats = false
